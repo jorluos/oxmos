@@ -52,6 +52,10 @@ class ProductService
      */
     public function deleteProduct(Product $product): bool
     {
+        // Bloquear el producto antes de eliminar las referencias evita que se agreguen otras durante el borrado.
+        $product = $product->newQuery()->lockForUpdate()->findOrFail($product->getKey());
+
+        $product->wishlistItems()->delete();
         $product->images()->delete();
         $product->variants()->delete();
         return $product->delete();

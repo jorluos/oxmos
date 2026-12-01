@@ -62,6 +62,11 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function wishlistItems()
+    {
+        return $this->hasMany(WishlistItem::class);
+    }
+
     public function reviews()
     {
         return $this->hasMany(Review::class);

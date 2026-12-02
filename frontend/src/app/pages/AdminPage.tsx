@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Package, ShoppingCart, TrendingUp, AlertCircle, Plus, Trash2, Edit2, LogOut, ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AdminDashboard } from '../components/features/admin/AdminDashboard';
@@ -7,7 +7,7 @@ import { AdminOrders } from '../components/features/admin/AdminOrders';
 import type { OrderStatus, Product } from '../types';
 
 export function AdminPage() {
-  const { products, orders, adminLogout, navigate, addProduct, updateProduct, deleteProduct, deleteOrder } = useApp();
+  const { products, orders, adminLogout, navigate, addProduct, updateProduct, deleteProduct, deleteOrder, fetchOrders } = useApp();
   const [tab, setTab] = useState<'dashboard' | 'products' | 'orders'>('dashboard');
   const [orderFilter, setOrderFilter] = useState<OrderStatus | 'Todos'>('Todos');
   const [productModal, setProductModal] = useState<{ open: boolean; product: Product | null }>({
@@ -15,6 +15,10 @@ export function AdminPage() {
     product: null,
   });
   const [deleteConfirm, setDeleteConfirm] = useState<{ type: 'product' | 'order'; id: number } | null>(null);
+
+  useEffect(() => {
+    if (tab === 'dashboard' || tab === 'orders') void fetchOrders();
+  }, [tab, fetchOrders]);
 
   const handleLogout = async () => {
     await adminLogout();

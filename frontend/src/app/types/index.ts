@@ -4,8 +4,36 @@
 
 export type Gender = 'Mujer' | 'Hombre' | 'Unisex';
 export type OrderStatus = 'pendiente' | 'en_preparacion' | 'enviado' | 'entregado' | 'cancelado';
-export type PaymentStatus = 'pendiente' | 'pagado' | 'reembolsado' | 'fallido';
-export type PaymentMethod = 'efectivo' | 'tarjeta' | 'transferencia' | 'otros';
+export type PaymentStatus = 'pendiente' | 'pagado' | 'reembolsado' | 'fallido' | 'anulado';
+export type PaymentMethod = 'efectivo' | 'tarjeta' | 'transferencia' | 'otros' | 'wompi';
+
+export interface WompiWidgetConfig {
+  publicKey: string;
+  currency: 'COP';
+  amountInCents: number;
+  reference: string;
+  signature: { integrity: string };
+  bootstrapTransport: 'postmessage';
+}
+
+export interface WompiCheckoutDetails {
+  checkout_url: string | null;
+  checkout_widget: WompiWidgetConfig | null;
+}
+
+export interface CheckoutOrderPayload {
+  delivery: {
+    first_name: string;
+    last_name: string;
+    document: string;
+    phone: string;
+    email: string;
+    street: string;
+    municipality_id: string;
+  };
+  notes: string;
+  payment_method: 'wompi';
+}
 export type Page =
   | 'landing' | 'catalog-gender' | 'catalog' | 'product' | 'checkout' | 'wishlist'
   | 'policies' | 'login' | 'register' | 'admin' | 'admin-login'
@@ -192,6 +220,7 @@ export interface Order {
   total: number;
   payment_status: PaymentStatus;
   payment_method?: PaymentMethod;
+  wompi_environment?: 'test' | 'prod';
   placed_at?: string;
   created_at?: string;
   updated_at?: string;

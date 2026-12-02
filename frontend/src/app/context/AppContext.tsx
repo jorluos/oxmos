@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { Product, CartItem, User, Order, Page, Address, ProductVariant, Gender } from '../types';
 import axios from '../../axios';
+import type { CheckoutOrderPayload, WompiCheckoutDetails } from '../types';
 
 // ============================================================
 // TIPOS
@@ -43,7 +44,9 @@ interface AppContextType extends AppState {
   addProduct: (product: any) => Promise<void>;
   updateProduct: (id: number, updates: Partial<Product>) => Promise<void>;
   deleteProduct: (id: number) => Promise<void>;
-  addOrder: (payload: PlaceOrderPayload) => Promise<string>;
+  addOrder: (payload: CheckoutOrderPayload) => Promise<{ order: Order } & WompiCheckoutDetails>;
+  fetchCart: () => Promise<void>;
+  fetchOrders: () => Promise<void>;
   updateOrderStatus: (id: number, status: string) => Promise<void>;
   deleteOrder: (id: number) => Promise<void>;
   getProduct: (id: string) => Product | undefined;
@@ -62,12 +65,6 @@ interface RegisterPayload {
   phone?: string;
   document_number?: string;
   birth_date?: string;
-}
-
-interface PlaceOrderPayload {
-  address_id: number;
-  notes?: string;
-  payment_method: string;
 }
 
 // ============================================================
@@ -225,6 +222,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const fetchSession = async () => {
       try {
         const { data } = await axios.get('/api/user');
+        if (active && data) await fetchCart();
         if (active && data) {
           const user = toUser(data);
           const isAdmin = isUserAdmin(user);
@@ -234,7 +232,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             adminLoggedIn: isAdmin,
             authLoading: false,
           }));
-          fetchCart();
           fetchWishlist();
         }
       } catch {
@@ -404,7 +401,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       await axios.post('/api/logout');
     } finally {
-      setState(s => ({ ...s, currentUser: null, cart: [], wishlist: [], adminLoggedIn: false, loginNotice: null }));
+      setState(s => ({ ...s, currentUser: null, cart: [], wishlist: [], orders: [], adminLoggedIn: false, loginNotice: null }));
     }
   }, []);
 
@@ -488,7 +485,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // fallback
       }
     } finally {
-      setState(s => ({ ...s, adminLoggedIn: false, currentUser: null, loginNotice: null }));
+      setState(s => ({ ...s, adminLoggedIn: false, currentUser: null, orders: [], loginNotice: null }));
     }
   }, [login]);
 
@@ -534,15 +531,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // ==========================================================
   // ÓRDENES
   // ==========================================================
-  const addOrder = useCallback(async (payload: PlaceOrderPayload): Promise<string> => {
+  const fetchOrders = useCallback(async () => {
     try {
-      const { data } = await axios.post('/api/orders', payload);
-      setState(s => ({ ...s, orders: [data.order, ...s.orders] }));
-      return data.order.id;
-    } catch (err) {
-      console.error('Error placing order:', err);
-      return '';
+      const { data } = await axios.get('/api/admin/orders');
+      setState(s => s.adminLoggedIn ? { ...s, orders: data.orders } : s);
+    } catch (error) {
+      console.error('Error al cargar los pedidos:', error);
     }
+  }, []);
+
+  const addOrder = useCallback(async (payload: CheckoutOrderPayload) => {
+    const { data } = await axios.post<{ order: Order } & WompiCheckoutDetails>('/api/orders', payload);
+    return data;
   }, []);
 
   const updateOrderStatus = useCallback(async (id: number, status: string) => {
@@ -624,6 +624,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateProduct,
         deleteProduct,
         addOrder,
+        fetchCart,
+        fetchOrders,
         updateOrderStatus,
         deleteOrder,
         getProduct,

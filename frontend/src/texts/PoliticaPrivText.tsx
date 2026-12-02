@@ -52,7 +52,7 @@ export const SECTIONS = [
 • Municipios y zonas rurales: 4-8 días hábiles
 
 **Costos de envío:**
-Los costos de envío varían según la ciudad de destino y son calculados al momento de confirmar el pedido. En compras superiores a $300.000 COP, el envío puede ser gratuito en ciudades principales.
+El costo de envío, cuando corresponda, se informa en el resumen del pedido antes de pagar.
 
 **Seguimiento del pedido:**
 Una vez despachado tu pedido, recibirás por WhatsApp o correo electrónico el número de guía para hacer seguimiento en línea.
@@ -62,24 +62,14 @@ OXMOS no se hace responsable por demoras causadas por situaciones externas fuera
   },
   {
     id: 'pago',
-    title: 'Método de Pago: Contra Entrega',
-    content: `OXMOS opera exclusivamente bajo la modalidad de pago contra entrega. Esto significa que pagas en el momento en que recibes tu pedido, sin necesidad de transferencias o pagos por adelantado.
+    title: 'Pago en línea con Wompi',
+    content: `Paga tu pedido en línea con los medios que Wompi muestra al finalizar la compra.
 
-**¿Cómo funciona?**
-1. Realizas tu pedido en nuestra tienda online y completas tus datos.
-2. Nuestro equipo confirma el pedido y lo prepara para el envío.
-3. La transportadora entrega el paquete en tu dirección.
-4. En el momento de la entrega, realizas el pago en efectivo o con datafono (disponible en algunas ciudades).
-
-**Ventajas:**
-• Sin riesgo de fraude o estafas.
-• Pagas solo cuando ves y recibes tu producto.
-• Sin comisiones adicionales por el método de pago.
-
-**Importante:**
-• Ten el dinero exacto o disponible al momento de la entrega.
-• Si no puedes recibir el pedido, comunícate con anticipación para reprogramar.
-• Rechazar un pedido sin causa válida puede limitar futuras compras.`,
+**Cómo hacer un pedido:**
+1. Agrega tus productos al carrito.
+2. Revisa la dirección de entrega y el total de tu pedido.
+3. Completa el pago en Wompi.
+4. Consulta el resultado al volver a OXMOS. Te enviaremos la guía cuando despachemos el pedido.`,
   },
   {
     id: 'privacidad',

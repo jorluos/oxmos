@@ -24,6 +24,7 @@ class Order extends Model
         'total',
         'payment_status',
         'payment_method',
+        'wompi_environment',
         'placed_at',
     ];
 

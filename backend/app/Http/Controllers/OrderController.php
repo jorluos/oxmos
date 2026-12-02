@@ -2,130 +2,134 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Order;
-use App\Models\OrderItem;
+use App\Http\Requests\CheckoutOrderRequest;
 use App\Models\Cart;
-use App\Models\Address;
+use App\Models\Order;
+use App\Services\Wompi;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
-    /**
-     * Crear una orden desde el carrito activo del usuario.
-     */
-    public function store(Request $request)
+    public function index()
     {
-        $validated = $request->validate([
-            'address_id' => 'required|exists:addresses,id',
-            'notes' => 'nullable|string|max:1000',
-            'payment_method' => 'required|in:efectivo,tarjeta,transferencia,otros',
-        ]);
-
-        $user = $request->user();
-
-            // Validar que la dirección pertenece al usuario
-            $address = Address::where('id', $validated['address_id'])
-                ->where('user_id', $user->id)
-                ->firstOrFail();
-
-        // Obtener el carrito activo
-        $cart = Cart::where('user_id', $user->id)
-            ->where('status', 'active')
-            ->with('items.product', 'items.productVariant')
-            ->first();
-
-        if (!$cart || $cart->items->isEmpty()) {
-            return response()->json(['message' => 'El carrito está vacío'], 422);
-        }
-
-        // Calcular totales
-        $subtotal = $cart->items->sum(fn($item) => $item->unit_price * $item->quantity);
-        $shippingTotal = 0;
-        $discountTotal = 0;
-        $taxTotal = 0;
-        $total = $subtotal + $shippingTotal + $taxTotal - $discountTotal;
-
-        // Generar número de orden
-        $orderNumber = 'ORD-' . strtoupper(Str::random(8));
-
-        // Crear la orden
-        $order = Order::create([
-            'user_id' => $user->id,
-            'address_id' => $address->id,
-            'order_number' => $orderNumber,
-            'status' => 'pendiente',
-            'currency' => 'PEN',
-            'customer_name' => $user->first_name . ' ' . $user->last_name,
-            'customer_phone' => $user->phone,
-            'customer_email' => $user->email,
-            'shipping_address_text' => implode(', ', array_filter([
-                $address->street_line_1,
-                $address->street_line_2,
-                $address->city,
-                $address->state,
-                $address->country,
-                $address->postal_code,
-            ])),
-            'notes' => $validated['notes'],
-            'subtotal' => $subtotal,
-            'discount_total' => $discountTotal,
-            'shipping_total' => $shippingTotal,
-            'tax_total' => $taxTotal,
-            'total' => $total,
-            'payment_status' => 'pendiente',
-            'payment_method' => $validated['payment_method'],
-            'placed_at' => now(),
-        ]);
-
-        // Crear los items de la orden desde el carrito
-        foreach ($cart->items as $cartItem) {
-            OrderItem::create([
-                'order_id' => $order->id,
-                'product_id' => $cartItem->product_id,
-                'product_variant_id' => $cartItem->product_variant_id,
-                'sku_snapshot' => $cartItem->productVariant?->sku ?? '',
-                'product_name_snapshot' => $cartItem->product?->name ?? '',
-                'variant_description_snapshot' => ($cartItem->productVariant?->size ?? '') . ' / ' . ($cartItem->productVariant?->color_name ?? ''),
-                'quantity' => $cartItem->quantity,
-                'unit_price' => $cartItem->unit_price,
-                'subtotal' => $cartItem->unit_price * $cartItem->quantity,
-            ]);
-        }
-
-        // Vaciar el carrito
-        $cart->items()->delete();
-        $cart->update(['status' => 'converted']);
-
-        $order->load('items');
-
-        return response()->json(['order' => $order], 201);
+        return response()->json(['orders' => Order::with('items')->latest('id')->get()]);
     }
 
-    /**
-     * Actualizar el estado de una orden (admin).
-     */
+    public function municipalities()
+    {
+        return response()->json(CheckoutOrderRequest::municipalities());
+    }
+
+    public function validateDelivery(CheckoutOrderRequest $request)
+    {
+        return response()->noContent();
+    }
+
+    public function store(CheckoutOrderRequest $request, Wompi $wompi)
+    {
+        $validated = $request->validated();
+
+        $user = $request->user();
+        abort_unless($wompi->available(), 503, 'El pago en línea no está disponible.');
+
+        return DB::transaction(function () use ($user, $validated, $wompi) {
+            $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $pending = Order::where('user_id', $user->id)
+                ->where('payment_method', Wompi::METHOD)
+                ->where('wompi_environment', $wompi->environment())
+                ->where('payment_status', 'pendiente')
+                ->lockForUpdate()
+                ->first();
+
+            if ($pending) {
+                return response()->json([
+                    'order' => $pending,
+                    ...($pending->payments()->exists()
+                        ? ['checkout_url' => null, 'checkout_widget' => null]
+                        : $wompi->checkout($pending)),
+                ]);
+            }
+
+            $delivery = $validated['delivery'];
+            [$city, $department] = CheckoutOrderRequest::municipalities()[$delivery['municipality_id']];
+            $destination = $city === $department ? $city : $city.', '.$department;
+
+            $cart = Cart::where('user_id', $user->id)->where('status', 'active')->lockForUpdate()->first();
+            abort_unless($cart, 422, 'El carrito está vacío.');
+            $items = $cart->items()->with('product', 'productVariant')->lockForUpdate()->get();
+            abort_if($items->isEmpty(), 422, 'El carrito está vacío.');
+
+            $subtotal = $items->sum(fn ($item) => Wompi::cents($item->unit_price) * $item->quantity) / 100;
+            abort_if($subtotal <= 0, 422, 'El pedido debe tener un importe mayor que cero.');
+
+            $order = Order::create([
+                'user_id' => $user->id,
+                'order_number' => 'ORD-'.strtoupper(Str::random(24)),
+                'status' => 'pendiente',
+                'currency' => Wompi::CURRENCY,
+                'customer_name' => $delivery['first_name'].' '.$delivery['last_name'],
+                'customer_phone' => $delivery['phone'],
+                'customer_email' => $delivery['email'],
+                'shipping_address_text' => $delivery['street'].', '.$destination,
+                'notes' => $validated['notes'] ?? null,
+                'subtotal' => $subtotal,
+                'total' => $subtotal,
+                'payment_status' => 'pendiente',
+                'payment_method' => Wompi::METHOD,
+                'wompi_environment' => $wompi->environment(),
+                'placed_at' => now(),
+            ]);
+
+            foreach ($items as $item) {
+                $order->items()->create([
+                    'source_cart_item_id' => $item->id,
+                    'product_id' => $item->product_id,
+                    'product_variant_id' => $item->product_variant_id,
+                    'sku_snapshot' => $item->productVariant?->sku ?? '',
+                    'product_name_snapshot' => $item->product?->name ?? '',
+                    'variant_description_snapshot' => ($item->productVariant?->size ?? '').' / '.($item->productVariant?->color_name ?? ''),
+                    'quantity' => $item->quantity,
+                    'unit_price' => $item->unit_price,
+                    'subtotal' => Wompi::cents($item->unit_price) * $item->quantity / 100,
+                ]);
+            }
+
+            return response()->json([
+                'order' => $order->load('items'),
+                ...$wompi->checkout($order),
+            ], 201);
+        }, 3);
+    }
+
     public function updateStatus(Request $request, Order $order)
     {
         $validated = $request->validate([
             'status' => 'required|in:pendiente,en_preparacion,enviado,entregado,cancelado',
         ]);
 
-        $order->update(['status' => $validated['status']]);
+        return DB::transaction(function () use ($order, $validated) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($order->payment_method === Wompi::METHOD) {
+                abort_if(
+                    $order->payment_status !== 'pagado' && $validated['status'] !== $order->status,
+                    409,
+                    'El estado de este pedido depende de la confirmación del pago en Wompi.'
+                );
+            } elseif ($validated['status'] === 'cancelado') {
+                $order->payment_status = 'reembolsado';
+            }
+            $order->status = $validated['status'];
+            $order->save();
 
-        if ($validated['status'] === 'cancelado') {
-            $order->update(['payment_status' => 'reembolsado']);
-        }
-
-        return response()->json(['order' => $order->fresh()]);
+            return response()->json(['order' => $order]);
+        }, 3);
     }
 
-    /**
-     * Eliminar una orden (admin).
-     */
     public function destroy(Order $order)
     {
-        $order->items()->delete();
+        abort_if($order->payment_method === Wompi::METHOD, 409, 'Los pedidos de Wompi conservan su historial de pago.');
         $order->delete();
 
         return response()->json(['message' => 'Orden eliminada']);

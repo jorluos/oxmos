@@ -57,16 +57,13 @@ export function OrderSummary({
         </div>
         <div className="flex justify-between text-sm">
           <span className={darkMode ? 'text-white/60' : 'text-black/60'}>Envío</span>
-          <span className={darkMode ? 'text-white/40' : 'text-black/40'}>Por calcular</span>
+          <span>{formatPrice(0)}</span>
         </div>
         <div className={`flex justify-between text-base pt-2 border-t ${darkMode ? 'border-white/10' : 'border-black/10'}`}>
-          <span className={`font-medium ${darkMode ? 'text-white' : 'text-black'}`}>Total</span>
+          <span className={`font-medium ${darkMode ? 'text-white' : 'text-black'}`}>Total a pagar en Wompi</span>
           <span className="font-medium">{formatPrice(cartTotal)}</span>
         </div>
       </div>
-      <p className={`text-[11px] mt-4 leading-relaxed ${darkMode ? 'text-white/40' : 'text-black/40'}`}>
-        El costo de envío se calcula según tu ciudad y se cobrará junto con el pedido al momento de entrega.
-      </p>
     </div>
   );
 }

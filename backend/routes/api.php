@@ -7,9 +7,11 @@ use App\Http\Controllers\WishlistController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\WompiController;
 
 // Rutas públicas (sin autenticación)
 Route::get('/products', [ProductController::class, 'listForCatalog']);
+Route::post('/payments/wompi/webhook', [WompiController::class, 'webhook']);
 
 Route::get('/health-check', function () {
     $results = [];
@@ -77,6 +79,11 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     // ÓRDENES (usuario)
     Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/checkout/municipalities', [OrderController::class, 'municipalities']);
+    Route::post('/checkout/validate-delivery', [OrderController::class, 'validateDelivery']);
+    Route::get('/payments/wompi/checkout', [WompiController::class, 'checkout']);
+    Route::post('/payments/wompi/orders/{order:order_number}', [WompiController::class, 'status'])
+        ->middleware('throttle:20,1');
 
     // ADMIN productos y órdenes
     Route::middleware(['admin'])->group(function () {
@@ -87,7 +94,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::delete('/admin/products/{product}', [ProductController::class, 'destroy']);
         Route::post('/admin/upload-image', [ProductController::class, 'uploadImage']);
 
-        Route::put('/admin/orders/{order}/status', [OrderController::class, 'updateStatus']);
+    Route::get('/admin/orders', [OrderController::class, 'index']);
+    Route::put('/admin/orders/{order}/status', [OrderController::class, 'updateStatus']);
         Route::delete('/admin/orders/{order}', [OrderController::class, 'destroy']);
     });
 });

@@ -72,7 +72,7 @@ export function ProductSpecs({ product, sizes, colors, darkMode }: ProductSpecsP
       {/* Shipping note */}
       <div className={`border p-4 ${darkMode ? 'border-white/10 bg-white/5' : 'border-black/10 bg-black/2'}`}>
         <p className={`text-xs ${darkMode ? 'text-white/60' : 'text-black/60'}`}>
-          💳 <strong>Pago contra entrega</strong> — Pagas cuando recibes tu pedido.<br />
+          💳 <strong>Pago en línea con Wompi</strong><br />
           🚚 <strong>Envío a todo el país</strong> — Tiempo estimado: 3-5 días hábiles.
         </p>
       </div>

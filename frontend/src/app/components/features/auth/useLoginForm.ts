@@ -17,6 +17,12 @@ export function useLoginForm() {
     try {
       const ok = await login(email, password);
       if (ok) {
+        const query = new URLSearchParams(window.location.search);
+        if (query.get('volver') === 'checkout') {
+          query.delete('volver');
+          window.location.assign('/checkout' + (query.size ? '?' + query : ''));
+          return;
+        }
         navigate('landing');
       } else {
         setError('Credenciales incorrectas. Verifica tu correo y contraseña.');

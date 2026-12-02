@@ -1,5 +1,5 @@
 ﻿import { Trash2 } from 'lucide-react';
-import type { Order, OrderItem, OrderStatus } from '../../../types';
+import type { Order, OrderItem, OrderStatus, PaymentStatus } from '../../../types';
 import { useApp } from '../../../context/AppContext';
 
 const formatPrice = (n: number) => '$' + n.toLocaleString('es-CO');
@@ -21,6 +21,13 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const ALL_STATUSES: OrderStatus[] = ['pendiente', 'en_preparacion', 'enviado', 'entregado', 'cancelado'];
+const PAYMENT_LABELS: Record<PaymentStatus, string> = {
+  pendiente: 'Pendiente',
+  pagado: 'Aprobado',
+  fallido: 'Sin aprobar',
+  anulado: 'Anulado',
+  reembolsado: 'Reembolsado',
+};
 
 export interface AdminOrdersProps {
   orders: Order[];
@@ -64,7 +71,7 @@ export function AdminOrders({ orders, orderFilter, onFilterChange, onDelete }: A
           <table className="w-full">
             <thead>
               <tr className="border-b border-black/10 bg-black/2">
-                {['N° Pedido', 'Cliente', 'Productos', 'Total', 'Estado', 'Fecha', 'Acciones'].map(h => (
+                {['N° Pedido', 'Cliente', 'Productos', 'Total', 'Pago', 'Estado', 'Fecha', 'Acciones'].map(h => (
                   <th key={h} className="text-left text-[10px] tracking-widest uppercase text-black/40 px-5 py-3 font-normal">{h}</th>
                 ))}
               </tr>
@@ -94,9 +101,14 @@ export function AdminOrders({ orders, orderFilter, onFilterChange, onDelete }: A
                     </p>
                   </td>
                   <td className="px-5 py-3 text-sm font-medium">{formatPrice(order.total)}</td>
+                  <td className="px-5 py-3 text-xs">
+                    <p>{order.payment_method === 'wompi' ? (order.wompi_environment === 'test' ? 'Wompi (prueba)' : 'Wompi') : 'Contra entrega'}</p>
+                    <p className="text-black/60">{PAYMENT_LABELS[order.payment_status] ?? order.payment_status}</p>
+                  </td>
                   <td className="px-5 py-3">
                     <select
                       value={order.status}
+                      disabled={order.payment_method === 'wompi' && order.payment_status !== 'pagado'}
                       onChange={(e: React.ChangeEvent<HTMLSelectElement>) => updateOrderStatus(order.id, e.target.value as OrderStatus)}
                       className={`text-xs px-2 py-1 border-none outline-none cursor-pointer rounded ${STATUS_COLORS[order.status] ?? 'bg-gray-100'}`}
                     >
@@ -107,13 +119,13 @@ export function AdminOrders({ orders, orderFilter, onFilterChange, onDelete }: A
                   </td>
                   <td className="px-5 py-3 text-xs text-black/40">{formatDate(order.placed_at ?? order.created_at)}</td>
                   <td className="px-5 py-3">
-                    <button
+                    {order.payment_method !== 'wompi' && <button
                       onClick={() => onDelete(String(order.id))}
                       className="w-8 h-8 border border-red-200 hover:border-red-500 hover:text-red-500 flex items-center justify-center transition-colors"
                       title="Descartar pedido"
                     >
                       <Trash2 size={13} />
-                    </button>
+                    </button>}
                   </td>
                 </tr>
               ))}

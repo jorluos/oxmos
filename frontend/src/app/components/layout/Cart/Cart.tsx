@@ -123,7 +123,7 @@ export function Cart() {
               <span className="text-lg font-medium">{formatPrice(cartTotal)}</span>
             </div>
             <p className={`text-xs ${darkMode ? 'text-white/40' : 'text-black/40'}`}>
-              Envío e impuestos calculados en el checkout
+              Revisa el total antes de pagar
             </p>
             <button
               onClick={() => {

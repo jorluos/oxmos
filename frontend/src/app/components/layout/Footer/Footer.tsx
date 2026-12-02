@@ -115,7 +115,7 @@ export function Footer() {
               </li>
             </ul>
             <div className={`mt-6 text-sm ${darkMode ? 'text-white/40' : 'text-black/40'}`}>
-              <p>Pago contra entrega</p>
+              <p>Pago en línea con Wompi</p>
               <p className="mt-1">📦 Envío a todo el país</p>
             </div>
           </div>

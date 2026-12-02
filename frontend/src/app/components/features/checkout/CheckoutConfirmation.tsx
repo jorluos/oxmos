@@ -6,6 +6,11 @@ interface CheckoutConfirmationProps {
   darkMode: boolean;
   onEdit: () => void;
   onConfirm: () => void;
+  municipality: string;
+  wompiAvailable: boolean;
+  checkingWompi: boolean;
+  submitting: boolean;
+  error: string;
 }
 
 export function CheckoutConfirmation({
@@ -13,6 +18,11 @@ export function CheckoutConfirmation({
   darkMode,
   onEdit,
   onConfirm,
+  municipality,
+  wompiAvailable,
+  checkingWompi,
+  submitting,
+  error,
 }: CheckoutConfirmationProps) {
   return (
     <div className="space-y-5">
@@ -27,7 +37,7 @@ export function CheckoutConfirmation({
           📱 {form.telefono} · ✉️ {form.correo}
         </p>
         <p className={`text-sm ${darkMode ? 'text-white/60' : 'text-black/60'}`}>
-          📍 {form.direccion}, {form.ciudad}
+          📍 {form.direccion}, {municipality}
         </p>
         {form.notas && (
           <p className={`text-sm ${darkMode ? 'text-white/50' : 'text-black/50'}`}>
@@ -36,28 +46,20 @@ export function CheckoutConfirmation({
         )}
       </div>
 
-      <div className={`border p-4 ${darkMode ? 'border-white/10' : 'border-black/10'}`}>
-        <p className={`text-xs tracking-widest uppercase mb-3 ${darkMode ? 'text-white/40' : 'text-black/40'}`}>
-          Método de pago
-        </p>
-        <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 flex items-center justify-center text-xl ${darkMode ? 'bg-white/10' : 'bg-black/5'}`}>
-            💳
-          </div>
-          <div>
-            <p className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-black'}`}>
-              Pago contra entrega
-            </p>
-            <p className={`text-xs ${darkMode ? 'text-white/40' : 'text-black/40'}`}>
-              Pagas en efectivo o con datafono cuando recibes tu pedido
-            </p>
-          </div>
-        </div>
-      </div>
+      <p className={`border p-4 text-sm ${darkMode ? 'border-white/10' : 'border-black/10'}`}>
+        Pago en línea con Wompi
+      </p>
+      {checkingWompi && <p role="status" className="text-sm">Comprobando disponibilidad de Wompi…</p>}
+      {!checkingWompi && !wompiAvailable && (
+        <p role="alert" className="text-sm text-red-600">El pago en línea no está disponible en este momento.</p>
+      )}
+
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       <div className="flex gap-3">
         <button
           onClick={onEdit}
+          disabled={submitting}
           className={`flex-1 border py-3 text-sm transition-colors ${
             darkMode
               ? 'border-white/20 hover:border-white text-white'
@@ -68,13 +70,14 @@ export function CheckoutConfirmation({
         </button>
         <button
           onClick={onConfirm}
-          className={`flex-1 py-3 text-sm tracking-widest uppercase transition-colors ${
+          disabled={submitting || !wompiAvailable}
+          className={`flex-1 py-3 text-sm tracking-widest uppercase transition-colors disabled:opacity-50 ${
             darkMode
               ? 'bg-white text-black hover:bg-white/80'
               : 'bg-black text-white hover:bg-black/80'
           }`}
         >
-          Confirmar pedido
+          {submitting ? 'Procesando…' : 'Ir a Wompi'}
         </button>
       </div>
     </div>

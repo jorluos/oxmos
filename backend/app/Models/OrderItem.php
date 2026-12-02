@@ -10,6 +10,7 @@ class OrderItem extends Model
         'order_id',
         'product_id',
         'product_variant_id',
+        'source_cart_item_id',
         'sku_snapshot',
         'product_name_snapshot',
         'variant_description_snapshot',

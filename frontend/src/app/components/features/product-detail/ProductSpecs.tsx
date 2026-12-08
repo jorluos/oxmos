@@ -1,14 +1,24 @@
-﻿import React from 'react';
+import React from 'react';
 import type { Product } from '../../../types';
 
 interface ProductSpecsProps {
   product: Product;
   sizes: string[];
+  availableSizes: string[];
   colors: Array<{ hex: string; name: string }>;
   darkMode: boolean;
 }
 
-export function ProductSpecs({ product, sizes, colors, darkMode }: ProductSpecsProps) {
+export function ProductSpecs({ product, sizes, availableSizes, colors, darkMode }: ProductSpecsProps) {
+  const hasDetails = Boolean(
+    product.material ||
+    product.brand ||
+    product.care_instructions ||
+    sizes.length > 0 ||
+    colors.length > 0 ||
+    product.gender
+  );
+
   return (
     <div className="space-y-5">
       {/* Description */}
@@ -24,7 +34,7 @@ export function ProductSpecs({ product, sizes, colors, darkMode }: ProductSpecsP
       )}
 
       {/* Details */}
-      {(product.material || product.brand || product.care_instructions) && (
+      {hasDetails && (
         <div className={`border-t pt-5 ${darkMode ? 'border-white/10' : 'border-black/10'}`}>
           <div className={`grid grid-cols-2 gap-y-2 text-xs ${darkMode ? 'text-white' : 'text-black'}`}>
             {product.brand && (
@@ -41,8 +51,8 @@ export function ProductSpecs({ product, sizes, colors, darkMode }: ProductSpecsP
             )}
             {sizes.length > 0 && (
               <>
-                <span className={darkMode ? 'text-white/40' : 'text-black/40'}>Tallas</span>
-                <span>{sizes.join(', ')}</span>
+                <span className={darkMode ? 'text-white/40' : 'text-black/40'}>Tallas disponibles</span>
+                <span>{availableSizes.length > 0 ? availableSizes.join(', ') : 'Agotado'}</span>
               </>
             )}
             {colors.length > 0 && (

@@ -1,6 +1,7 @@
-﻿import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { Product, Gender } from '../../../types';
 import { useApp } from '../../../context/AppContext';
+import { getProductCategoryLabel } from '../../../utils/productHelpers';
 
 export function useCatalog() {
   const { products, catalogGender } = useApp();
@@ -51,6 +52,14 @@ export function useCatalog() {
 
   const filteredProducts = useMemo(() => {
     return products.filter((product: Product) => {
+      if (section === 'novedades' && getProductCategoryLabel(product) !== 'Nuevo') return false;
+      if (section === 'destacados' && !product.is_featured) return false;
+      if (section === 'ofertas') {
+        const hasOfferCollection = getProductCategoryLabel(product) === 'Oferta';
+        const hasDiscount = Boolean(product.original_price && product.original_price > product.base_price);
+        if (!hasOfferCollection && !hasDiscount) return false;
+      }
+
       if (catalogGender) {
         const matchesGender =
           product.gender === catalogGender ||
@@ -73,7 +82,7 @@ export function useCatalog() {
 
       return true;
     });
-  }, [products, catalogGender, selectedGenders, selectedTypes, selectedColors, selectedSizes]);
+  }, [products, section, catalogGender, selectedGenders, selectedTypes, selectedColors, selectedSizes]);
 
   const sortedProducts = useMemo(() => {
     const list = [...filteredProducts];

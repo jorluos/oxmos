@@ -1,8 +1,61 @@
-﻿import type { Gender } from '../types';
+import type { Gender } from '../types';
 
-export const GARMENT_TYPES = ['Vestido', 'Blusa', 'Camiseta', 'Pantalón', 'Falda', 'Abrigo', 'Chaqueta', 'Jeans', 'Shorts', 'Conjunto', 'Traje'];
+export const GARMENT_TYPES = [
+  'Vestido',
+  'Blusa',
+  'Camiseta',
+  'Pantalón',
+  'Falda',
+  'Abrigo',
+  'Chaqueta',
+  'Jeans',
+  'Shorts',
+  'Conjunto',
+  'Traje',
+  'Zapatillas',
+  'Botas',
+  'Sandalias',
+  'Tacones',
+];
 export const LENGTHS = ['Corto', 'Midi', 'Largo'];
-export const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+export const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+export const SHOE_SIZES = ['35', '36', '37', '38', '39', '40', '41', '42', '43', '44'];
+export const SIZES = CLOTHING_SIZES;
+
+const FOOTWEAR_KEYWORDS = [
+  'calzado',
+  'zapatilla',
+  'zapato',
+  'tenis',
+  'bota',
+  'botin',
+  'sandalia',
+  'tacon',
+  'mocasin',
+  'alpargata',
+  'plataforma',
+  'stiletto',
+  'chancla',
+];
+
+export function isFootwearType(type?: string, customFootwearTypes: string[] = []): boolean {
+  if (!type) return false;
+  const normalized = type
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+  if (
+    customFootwearTypes.some(
+      t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() === normalized
+    )
+  ) {
+    return true;
+  }
+
+  return FOOTWEAR_KEYWORDS.some(keyword => normalized.includes(keyword));
+}
 export const GENDERS: Gender[] = ['Mujer', 'Hombre', 'Unisex'];
 
 export const COLOR_OPTIONS = [

@@ -3,6 +3,7 @@
 
 namespace App\Services;
 
+use App\Models\Collection;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
@@ -14,7 +15,7 @@ class ProductService
     /**
      * Crear producto con todas sus relaciones
      */
-    public function createProduct(array $productData, array $variants = [], array $images = []): Product
+    public function createProduct(array $productData, array $variants = [], array $images = [], ?array $collections = null): Product
     {
         $product = Product::create($productData);
 
@@ -26,13 +27,17 @@ class ProductService
             $this->createImages($product, $images);
         }
 
+        if ($collections !== null) {
+            $this->syncCollections($product, $collections);
+        }
+
         return $product;
     }
 
     /**
      * Actualizar producto y sus relaciones
      */
-    public function updateProduct(Product $product, array $productData, ?array $variants = null, ?array $images = null): Product
+    public function updateProduct(Product $product, array $productData, ?array $variants = null, ?array $images = null, ?array $collections = null): Product
     {
         $product->update($productData);
 
@@ -42,6 +47,10 @@ class ProductService
 
         if ($images !== null) {
             $this->syncImages($product, $images);
+        }
+
+        if ($collections !== null) {
+            $this->syncCollections($product, $collections);
         }
 
         return $product->fresh();
@@ -118,6 +127,28 @@ class ProductService
     {
         $product->images()->delete();
         $this->createImages($product, $images);
+    }
+
+    /**
+     * Sincronizar colecciones del producto (ej: Nuevo, Oferta)
+     */
+    protected function syncCollections(Product $product, array $collectionNames): void
+    {
+        $collectionIds = [];
+        foreach ($collectionNames as $rawName) {
+            $name = trim((string) $rawName);
+            if ($name === '') {
+                continue;
+            }
+            $slug = Str::slug($name);
+            $collection = Collection::firstOrCreate(
+                ['slug' => $slug],
+                ['name' => $name, 'is_active' => true]
+            );
+            $collectionIds[] = $collection->id;
+        }
+
+        $product->collections()->sync(array_values(array_unique($collectionIds)));
     }
 
     /**

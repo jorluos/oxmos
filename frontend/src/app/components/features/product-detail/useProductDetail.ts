@@ -1,4 +1,4 @@
-﻿import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Product, ProductVariant } from '../../../types';
 import { useApp } from '../../../context/AppContext';
 import {
@@ -24,22 +24,60 @@ export function useProductDetail(product?: Product) {
   const images = useMemo(() => (product ? getProductImages(product) : []), [product]);
   const colors = useMemo(() => (product ? getProductColors(product) : []), [product]);
   const sizes = useMemo(() => (product ? getProductSizes(product) : []), [product]);
-  const stockBySize = useMemo(() => (product ? getProductStockBySize(product) : {}), [product]);
   const discount = useMemo(() => (product ? getProductDiscount(product) : 0), [product]);
   const categoryLabel = useMemo(() => (product ? getProductCategoryLabel(product) : ''), [product]);
   const minVariantPrice = useMemo(() => (product ? getMinVariantPrice(product) : 0), [product]);
 
   const isWishlisted = product ? wishlist.includes(product.id as number) : false;
   const currentColorHex = selectedColorHex || colors[0]?.hex || '';
-  const currentColorName = colors.find((c: { hex: string; name: string }) => c.hex === currentColorHex)?.name || colors[0]?.name || '';
+  const currentColorName =
+    colors.find((c: { hex: string; name: string }) => c.hex.toUpperCase() === currentColorHex.toUpperCase())?.name ||
+    colors[0]?.name ||
+    '';
+
+  const stockBySize = useMemo(() => {
+    if (!product) return {};
+    if (colors.length > 0 && currentColorHex) {
+      const forColor: Record<string, number> = {};
+      product.variants?.forEach((v: ProductVariant) => {
+        if ((v.color_hex || '').toUpperCase() === currentColorHex.toUpperCase()) {
+          forColor[v.size] = (forColor[v.size] ?? 0) + v.stock;
+        }
+      });
+      return forColor;
+    }
+    return getProductStockBySize(product);
+  }, [product, colors.length, currentColorHex]);
+
+  const availableSizes = useMemo(
+    () => sizes.filter(size => (stockBySize[size] ?? 0) > 0),
+    [sizes, stockBySize]
+  );
+
   const stockForSize = selectedSize ? (stockBySize[selectedSize] ?? 0) : null;
+
+  useEffect(() => {
+    setSelectedSize('');
+    setSelectedColorHex('');
+    setQuantity(1);
+    setActiveImage(0);
+    setSizeError(false);
+  }, [product?.id]);
+
+  useEffect(() => {
+    if (selectedSize && (stockBySize[selectedSize] ?? 0) <= 0) {
+      setSelectedSize('');
+    }
+  }, [currentColorHex, selectedSize, stockBySize]);
 
   const selectedVariant = useMemo(() => {
     if (!product || !selectedSize) return null;
 
     return (
       product.variants?.find(
-        (v: ProductVariant) => v.size === selectedSize && (!currentColorHex || v.color_hex === currentColorHex)
+        (v: ProductVariant) =>
+          v.size === selectedSize &&
+          (!currentColorHex || (v.color_hex || '').toUpperCase() === currentColorHex.toUpperCase())
       ) ?? null
     );
   }, [product, selectedSize, currentColorHex]);
@@ -89,6 +127,7 @@ export function useProductDetail(product?: Product) {
     images,
     colors,
     sizes,
+    availableSizes,
     stockBySize,
     discount,
     categoryLabel,

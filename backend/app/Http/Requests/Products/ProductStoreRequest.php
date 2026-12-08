@@ -42,6 +42,10 @@ class ProductStoreRequest extends FormRequest
             // Imágenes (opcional pero recomendado)
             'images' => 'nullable|array|min:1',
             'images.*' => 'required_with:images|url|max:2048',
+
+            // Colecciones (ej: Nuevo, Oferta, Tendencia)
+            'collections' => 'nullable|array',
+            'collections.*' => 'string|max:100',
         ];
     }
 

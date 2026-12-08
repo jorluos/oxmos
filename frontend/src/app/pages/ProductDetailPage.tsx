@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useProductDetail } from '../components/features/product-detail/useProductDetail';
@@ -24,6 +24,7 @@ export function ProductDetailPage() {
     images,
     colors,
     sizes,
+    availableSizes,
     stockBySize,
     discount,
     isWishlisted,
@@ -79,6 +80,7 @@ export function ProductDetailPage() {
               product={product}
               colors={colors}
               sizes={sizes}
+              availableSizes={availableSizes}
               stockBySize={stockBySize}
               selectedSize={selectedSize}
               selectedColorHex={selectedColorHex}
@@ -104,6 +106,7 @@ export function ProductDetailPage() {
             <ProductSpecs
               product={product}
               sizes={sizes}
+              availableSizes={availableSizes}
               colors={colors}
               darkMode={darkMode}
             />

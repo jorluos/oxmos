@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Heart, ShoppingBag, ArrowRight } from 'lucide-react';
 import { formatPrice } from '../../../data';
 import type { Product } from '../../../types';
@@ -7,6 +7,7 @@ interface ProductOptionsProps {
   product: Product;
   colors: Array<{ hex: string; name: string }>;
   sizes: string[];
+  availableSizes: string[];
   stockBySize: Record<string, number>;
   selectedSize: string;
   selectedColorHex: string;
@@ -33,6 +34,7 @@ export function ProductOptions({
   product,
   colors,
   sizes,
+  availableSizes,
   stockBySize,
   selectedSize,
   selectedColorHex,
@@ -122,36 +124,49 @@ export function ProductOptions({
       <div>
         <div className="flex items-center justify-between mb-2">
           <p className={`text-xs tracking-widest uppercase ${sizeError ? 'text-red-500 font-medium' : darkMode ? 'text-white/70' : 'text-black'}`}>
-            Talla {sizeError && '— Selecciona una talla'}
+            Tallas disponibles {sizeError && '— Selecciona una talla'}
           </p>
-          {stockForSize !== null && (
+          {stockForSize !== null ? (
             <span className={`text-xs ${stockForSize <= 3 ? 'text-red-500' : darkMode ? 'text-white/40' : 'text-black/40'}`}>
               {stockForSize === 0 ? 'Agotado' : stockForSize <= 3 ? `¡Solo quedan ${stockForSize}!` : `${stockForSize} disponibles`}
             </span>
-          )}
+          ) : sizes.length > 0 ? (
+            <span className={`text-xs ${darkMode ? 'text-white/40' : 'text-black/40'}`}>
+              {availableSizes.length > 0 ? `${availableSizes.length} con stock` : 'Agotado'}
+            </span>
+          ) : null}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {sizes.map(size => {
-            const stock = stockBySize[size] ?? 0;
-            const isSelected = selectedSize === size;
-            return (
-              <button
-                key={size}
-                disabled={stock === 0}
-                onClick={() => onSelectSize(size)}
-                className={`min-w-[48px] h-10 px-3 text-xs tracking-wider border transition-colors ${
-                  isSelected
-                    ? darkMode ? 'bg-white text-black border-white' : 'bg-black text-white border-black'
-                    : stock === 0
-                    ? darkMode ? 'border-white/10 text-white/20 line-through cursor-not-allowed' : 'border-black/10 text-black/20 line-through cursor-not-allowed'
-                    : darkMode ? 'border-white/20 text-white hover:border-white' : 'border-black/20 text-black hover:border-black'
-                }`}
-              >
-                {size}
-              </button>
-            );
-          })}
-        </div>
+        {sizes.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {sizes.map(size => {
+              const stock = stockBySize[size] ?? 0;
+              const isSelected = selectedSize === size;
+              return (
+                <button
+                  key={size}
+                  disabled={stock === 0}
+                  onClick={() => {
+                    onSelectSize(size);
+                    onQuantityChange(1);
+                  }}
+                  className={`min-w-[48px] h-10 px-3 text-xs tracking-wider border rounded-lg transition-colors ${
+                    isSelected
+                      ? darkMode ? 'bg-white text-black border-white' : 'bg-black text-white border-black'
+                      : stock === 0
+                      ? darkMode ? 'border-white/10 text-white/20 line-through cursor-not-allowed' : 'border-black/10 text-black/20 line-through cursor-not-allowed'
+                      : darkMode ? 'border-white/20 text-white hover:border-white' : 'border-black/20 text-black hover:border-black'
+                  }`}
+                >
+                  {size}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className={`text-xs ${darkMode ? 'text-white/40' : 'text-black/40'}`}>
+            Sin tallas disponibles por el momento.
+          </p>
+        )}
       </div>
 
       {/* Quantity */}

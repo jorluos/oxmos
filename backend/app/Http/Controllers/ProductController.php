@@ -112,15 +112,17 @@ class ProductController extends Controller
             // Generar slug único
             $validated['slug'] = $this->generateUniqueSlug($validated['name']);
 
-            // Procesar variantes e imágenes
+            // Procesar variantes, imágenes y colecciones
             $variants = $request->input('variants', []);
             $images = $request->input('images', []);
+            $collections = $request->has('collections') ? $request->input('collections', []) : null;
 
             // Crear producto
             $product = $this->productService->createProduct(
                 $validated,
                 $variants,
-                $images
+                $images,
+                $collections
             );
 
             DB::commit();
@@ -128,7 +130,7 @@ class ProductController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Producto creado exitosamente',
-                'data' => $product->load(['variants', 'images', 'category'])
+                'data' => $product->load(['variants', 'images', 'category', 'collections'])
             ], 201);
 
         } catch (\Exception $e) {
@@ -183,13 +185,15 @@ class ProductController extends Controller
             // Datos para actualizar
             $variants = $request->input('variants');
             $images = $request->input('images');
+            $collections = $request->has('collections') ? $request->input('collections', []) : null;
 
             // Actualizar producto
             $updatedProduct = $this->productService->updateProduct(
                 $product,
                 $validated,
                 $variants,
-                $images
+                $images,
+                $collections
             );
 
             DB::commit();
@@ -197,7 +201,7 @@ class ProductController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Producto actualizado exitosamente',
-                'data' => $updatedProduct->load(['variants', 'images', 'category'])
+                'data' => $updatedProduct->load(['variants', 'images', 'category', 'collections'])
             ]);
 
         } catch (\Exception $e) {

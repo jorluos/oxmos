@@ -43,6 +43,9 @@ class ProductUpdateRequest extends FormRequest
             
             'images' => 'nullable|array',
             'images.*' => 'required_with:images|url|max:2048',
+
+            'collections' => 'nullable|array',
+            'collections.*' => 'string|max:100',
         ];
     }
 
